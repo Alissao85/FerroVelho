@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Visualização de Usuários - Ferro Velho</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.com/libs/axios/2.1.0/jquery.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+        }
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+        .radio.group label {
+            font-size: 14px;
+        }
+        input[type="text"] {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            width: 200px;
+        }
+        button {
+            padding: 8px 16px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        .status {
+            font-weight: bold;
+            color: #27ae60;
+        }
+        .status.inativo {
+            color: #e74c3c;
+        }
+        .foto-perfil {
+            width: 40px;
+            height: 40 px;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Visualização de Usuários</h1>
+        <p>Dados cadastrados em tempo real no banco de dados.</p>
+
+    <label>Escolha Qual a coluna da pesquisa:</label>
+    <select id="categoria" name="categoria" required>
+        <option value="">Selecione...</option>
+        <option value="id">Id</option>
+        <option value="nome">Nome</option>
+        <option value="cpf">CPF</option>
+        <option value="email">E-mail</option>
+        <option value="Status">status</option>
+        <option value="dataCadastro">Data Cadastro</option>
+    </select>
+
+            <input type="text" id="pesquisa" placeholder="Digite o valor a ser buscado...">
+
+            <button onclick="filtrar()">Buscar</button>
+            <button onclick="atualizarTabela()">Atualizar</button>
+            <button onclick="DeletarDados()">Excluir</button>
+        </div>
+
+        <!-- Tabela de Dados -->
+ 
+        <table id="tabela-usuários">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nome</th>
+                    <th>CPF</th>
+                    <th>E-mail</th>
+                    <th>Senha</th>
+                    <th>Status</th>
+                    <th>Foto Perfil</th>
+                    <th>Data Cadastro</th>
+                </tr>
+            </thead>
+            <tbody id="dados-usuários">
+                <!-- Dados serão carregados aqui -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Carrega todos os usuários ativos
+        async function carregarDados() {
+            try {
+                const res = await fetch('http://localhost:3000/api/auth/list', {
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (res.ok) {
+                    const usuarios = await res.json();
+                    const tbody = document.getElementById('dados-usuários');
+                    tbody.innerHTML = '';
+
+                    usuarios.forEach(user => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${user.id}</td>
+                            <td>${user.nome}</td>
+                            <td>${user.cpf}</td>
+                            <td><a href="mailto:${user.email}">${user.email}</a></td>
+                            <td>••••••</td>
+                            <td class="status ${user.status === 'inativo' ? 'inativo' : ''}">${user.status}</td>
+                            <td><img src="${user.foto_perfil || 'imagens/avatar-padrao.png'}" alt="Avatar" class="foto-perfil"></td>
+                            <td>${new Date(user.data_cadastro).toLocaleDateString()}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    alert('Erro ao carregar dados.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Erro de conexão.');
+            }
+        }
+
+        // Filtra os dados conforme a coluna selecionada
+        async function filtrar() {
+            const filtro = document.querySelector('input[name="filtro"]:checked').value;
+            const valor = document.getElementById('pesquisa').value;
+
+            if (!valor.trim()) return;
+
+            try {
+                const res = await fetch(`http://localhost:3000/api/auth/list`,);
+                if (!res.ok) throw new Error('Falha na requisição');
+
+                const usuarios = await res.json();
+                const tbody = document.getElementById('dados-usuários');
+                tbody.innerHTML = '';
+
+                const resultados = usuarios.filter(user => {
+                    if (filtro === 'nome') return user.nome.toLowerCase().includes(valor.toLowerCase());
+                    if (filtro === 'cpf') return user.cpf.includes(valor);
+                    if (filtro === 'email') return user.email.includes(valor);
+                    return false;
+                });
+
+                resultados.forEach(user => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${user.id}</td>
+                        <td>${user.nome}</td>
+                        <td>${user.cpf}</td>
+                        <td><a href="mailto:${user.email}">${user.email}</a></td>
+                        <td>••••••</td>
+                        <td class="status ${user.status === 'inativo' ? 'inativo' : ''}">${user.status}</td>
+                        <td><img src="${user.foto_perfil || 'imagens/avatar-padrao.png'}" alt="Avatar" class="foto-perfil"></td>
+                        <td>${new Date(user.data_cadastro).toLocaleDateString()}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                alert('Erro ao filtrar.');
+            }
+        }
+
+        // Atualiza a tabela sem filtro
+        function atualizarTabela() {
+            document.getElementById('pesquisa').value = '';
+            carregarDados();
+        }
+
+        // Inicia ao abrir a página
+        window.onload = () => {
+            carregarDados();
+        };
+    </script>    
+</body>
+</html>
